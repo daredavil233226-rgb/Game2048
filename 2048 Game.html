@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>2048 - Custom Grid Size</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #faf8ef;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .header {
+            width: 320px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 48px;
+            color: #776e65;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .options-row {
+            width: 320px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        select {
+            background-color: #8f7a66;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .scores-wrapper {
+            display: flex;
+            gap: 5px;
+        }
+
+        .score-container {
+            background-color: #bbada0;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            text-align: center;
+            min-width: 50px;
+        }
+
+        .score-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #eee4da;
+        }
+
+        .score-val {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .game-container {
+            width: 320px;
+            height: 320px;
+            background-color: #bbada0;
+            border-radius: 10px;
+            padding: 10px;
+            position: relative;
+            touch-action: none;
+        }
+
+        .grid {
+            display: grid;
+            gap: 10px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .cell {
+            background-color: #cdc1b4;
+            border-radius: 5px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #776e65;
+            transition: all 0.1s ease-in-out;
+            user-select: none;
+            /* Font size is now set via JS based on grid size */
+        }
+
+        /* Tile Colors */
+        .tile-2 { background-color: #eee4da; }
+        .tile-4 { background-color: #ede0c8; }
+        .tile-8 { background-color: #f2b179; color: #f9f6f2; }
+        .tile-16 { background-color: #f59563; color: #f9f6f2; }
+        .tile-32 { background-color: #f67c5f; color: #f9f6f2; }
+        .tile-64 { background-color: #f65e3b; color: #f9f6f2; }
+        .tile-128 { background-color: #edcf72; color: #f9f6f2; }
+        .tile-256 { background-color: #edcc61; color: #f9f6f2; }
+        .tile-512 { background-color: #edc850; color: #f9f6f2; }
+        .tile-1024 { background-color: #edc53f; color: #f9f6f2; }
+        .tile-2048 { background-color: #edc22e; color: #f9f6f2; box-shadow: 0 0 30px 10px rgba(243, 215, 116, 0.4); }
+
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(238, 228, 218, 0.73);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            z-index: 10;
+            display: none;
+        }
+
+        .game-over h2 {
+            font-size: 40px;
+            color: #776e65;
+            margin-bottom: 10px;
+        }
+
+        .controls-container {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        button {
+            background-color: #8f7a66;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        p.instructions {
+            margin-top: 15px;
+            color: #776e65;
+            font-size: 14px;
+        }
+
+        @media (max-width: 500px) {
+            .header, .options-row { width: 280px; }
+            .game-container { width: 280px; height: 280px; }
+            h1 { font-size: 36px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>2048</h1>
+        <div class="scores-wrapper">
+            <div class="score-container">
+                <div class="score-title">Score</div>
+                <div id="score" class="score-val">0</div>
+            </div>
+            <div class="score-container">
+                <div class="score-title">Best</div>
+                <div id="best-score" class="score-val">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="options-row">
+        <label for="grid-selector">Grid Size:</label>
+        <select id="grid-selector" onchange="changeGridSize()">
+            <option value="3">3 x 3</option>
+            <option value="4" selected>4 x 4</option>
+            <option value="5">5 x 5</option>
+            <option value="6">6 x 6</option>
+            <option value="8">8 x 8</option>
+        </select>
+    </div>
+
+    <div class="game-container" id="game-container">
+        <div class="grid" id="grid"></div>
+        <div class="game-over" id="game-over">
+            <h2>Game Over!</h2>
+            <button onclick="restartGame()">Try Again</button>
+        </div>
+    </div>
+
+    <div class="controls-container">
+        <button onclick="restartGame()">New Game</button>
+        <p class="instructions">Use <strong>Arrow Keys</strong> or <strong>Swipe</strong> to play</p>
+    </div>
+
+    <script>
+        const gridDisplay = document.getElementById('grid');
+        const scoreDisplay = document.getElementById('score');
+        const bestScoreDisplay = document.getElementById('best-score');
+        const gameOverDisplay = document.getElementById('game-over');
+        const gameContainer = document.getElementById('game-container');
+        const gridSelector = document.getElementById('grid-selector');
+
+        let width = 4;
+        let squares = [];
+        let score = 0;
+        let bestScore = 0;
+
+        // --- LOCAL STORAGE HELPERS (Dynamic based on Grid Size) ---
+        const getKey = (type) => `2048-${type}-${width}`;
+
+        function init() {
+            // Load preferred grid size if you wanted to save that preference, 
+            // but for now we default to what the selector says or 4.
+            width = parseInt(gridSelector.value);
+            
+            loadBestScore();
+            
+            // Check for Saved Game State for this specific grid size
+            const savedState = localStorage.getItem(getKey('state'));
+            if (savedState) {
+                loadGame(JSON.parse(savedState));
+            } else {
+                createBoard();
+            }
+        }
+
+        function loadBestScore() {
+            const savedBest = localStorage.getItem(getKey('best'));
+            if (savedBest) {
+                bestScore = parseInt(savedBest);
+            } else {
+                bestScore = 0;
+            }
+            bestScoreDisplay.innerHTML = bestScore;
+        }
+
+        function changeGridSize() {
+            // Save current game before switching (optional, but good UX)
+            if(squares.length > 0) saveGame();
+            
+            width = parseInt(gridSelector.value);
+            gameOverDisplay.style.display = 'none';
+            score = 0;
+            
+            // Switch contexts
+            loadBestScore();
+            
+            const savedState = localStorage.getItem(getKey('state'));
+            if (savedState) {
+                loadGame(JSON.parse(savedState));
+            } else {
+                createBoard();
+            }
+            // Remove focus from selector so arrow keys don't change option
+            gridSelector.blur();
+        }
+
+        function createBoard() {
+            gridDisplay.innerHTML = '';
+            squares = [];
+            score = 0;
+            scoreDisplay.innerHTML = 0;
+            
+            // Set dynamic CSS for grid columns
+            gridDisplay.style.gridTemplateColumns = `repeat(${width}, 1fr)`;
+            gridDisplay.style.gridTemplateRows = `repeat(${width}, 1fr)`;
+
+            for (let i = 0; i < width * width; i++) {
+                let square = document.createElement('div');
+                square.innerHTML = 0;
+                square.className = 'cell';
+                // Dynamic font size based on grid density
+                let fontSize = Math.max(12, 35 - (width * 3)) + 'px'; 
+                square.style.fontSize = fontSize; 
+                
+                gridDisplay.appendChild(square);
+                squares.push(square);
+            }
+            generate();
+            generate();
+            updateColors();
+            saveGame();
+        }
+
+        function loadGame(state) {
+            // Validate if saved state matches current grid size
+            if(state.grid.length !== width * width) {
+                createBoard();
+                return;
+            }
+
+            gridDisplay.innerHTML = '';
+            squares = [];
+            score = state.score;
+            scoreDisplay.innerHTML = score;
+
+            gridDisplay.style.gridTemplateColumns = `repeat(${width}, 1fr)`;
+            gridDisplay.style.gridTemplateRows = `repeat(${width}, 1fr)`;
+
+            state.grid.forEach(val => {
+                let square = document.createElement('div');
+                square.innerHTML = val;
+                square.className = 'cell';
+                let fontSize = Math.max(12, 35 - (width * 3)) + 'px'; 
+                square.style.fontSize = fontSize;
+                gridDisplay.appendChild(square);
+                squares.push(square);
+            });
+            updateColors();
+        }
+
+        function saveGame() {
+            const gridData = squares.map(sq => parseInt(sq.innerHTML));
+            const gameState = {
+                grid: gridData,
+                score: score
+            };
+            localStorage.setItem(getKey('state'), JSON.stringify(gameState));
+            
+            if (score > bestScore) {
+                bestScore = score;
+                bestScoreDisplay.innerHTML = bestScore;
+                localStorage.setItem(getKey('best'), bestScore);
+            }
+        }
+
+        function generate() {
+            let randomNumber = Math.floor(Math.random() * squares.length);
+            if (squares[randomNumber].innerHTML == 0) {
+                squares[randomNumber].innerHTML = 2;
+                checkForGameOver();
+            } else {
+                // Determine if board is full before recursing to prevent stack overflow
+                let zeros = squares.filter(s => s.innerHTML == 0).length;
+                if(zeros > 0) generate();
+            }
+            updateColors();
+        }
+
+        // --- GENERIC MOVE LOGIC FOR ANY SIZE ---
+
+        function moveRight() {
+            for (let i = 0; i < width * width; i++) {
+                if (i % width === 0) {
+                    let row = [];
+                    for(let r=0; r<width; r++) {
+                        row.push(parseInt(squares[i+r].innerHTML));
+                    }
+
+                    let filteredRow = row.filter(num => num);
+                    let missing = width - filteredRow.length;
+                    let zeros = Array(missing).fill(0);
+                    let newRow = zeros.concat(filteredRow);
+
+                    for(let r=0; r<width; r++) {
+                        squares[i+r].innerHTML = newRow[r];
+                    }
+                }
+            }
+        }
+
+        function moveLeft() {
+            for (let i = 0; i < width * width; i++) {
+                if (i % width === 0) {
+                    let row = [];
+                    for(let r=0; r<width; r++) {
+                        row.push(parseInt(squares[i+r].innerHTML));
+                    }
+
+                    let filteredRow = row.filter(num => num);
+                    let missing = width - filteredRow.length;
+                    let zeros = Array(missing).fill(0);
+                    let newRow = filteredRow.concat(zeros);
+
+                    for(let r=0; r<width; r++) {
+                        squares[i+r].innerHTML = newRow[r];
+                    }
+                }
+            }
+        }
+
+        function moveDown() {
+            for (let i = 0; i < width; i++) {
+                let column = [];
+                for(let c=0; c<width; c++) {
+                    column.push(parseInt(squares[i + (width * c)].innerHTML));
+                }
+
+                let filteredColumn = column.filter(num => num);
+                let missing = width - filteredColumn.length;
+                let zeros = Array(missing).fill(0);
+                let newColumn = zeros.concat(filteredColumn);
+
+                for(let c=0; c<width; c++) {
+                    squares[i + (width * c)].innerHTML = newColumn[c];
+                }
+            }
+        }
+
+        function moveUp() {
+            for (let i = 0; i < width; i++) {
+                let column = [];
+                for(let c=0; c<width; c++) {
+                    column.push(parseInt(squares[i + (width * c)].innerHTML));
+                }
+
+                let filteredColumn = column.filter(num => num);
+                let missing = width - filteredColumn.length;
+                let zeros = Array(missing).fill(0);
+                let newColumn = filteredColumn.concat(zeros);
+
+                for(let c=0; c<width; c++) {
+                    squares[i + (width * c)].innerHTML = newColumn[c];
+                }
+            }
+        }
+
+        function combineRow() {
+            // Loop through all cells except the last column
+            for (let i = 0; i < (width * width) - 1; i++) {
+                // Ensure we don't cross rows (check if current cell is not the last in its row)
+                if ((i + 1) % width !== 0) {
+                    if (squares[i].innerHTML === squares[i+1].innerHTML && squares[i].innerHTML != 0) {
+                        let combinedTotal = parseInt(squares[i].innerHTML) + parseInt(squares[i+1].innerHTML);
+                        squares[i].innerHTML = combinedTotal;
+                        squares[i+1].innerHTML = 0;
+                        score += combinedTotal;
+                        scoreDisplay.innerHTML = score;
+                    }
+                }
+            }
+            checkForWin();
+        }
+
+        function combineColumn() {
+            // Loop through all cells except the last row
+            for (let i = 0; i < (width * width) - width; i++) {
+                if (squares[i].innerHTML === squares[i+width].innerHTML && squares[i].innerHTML != 0) {
+                    let combinedTotal = parseInt(squares[i].innerHTML) + parseInt(squares[i+width].innerHTML);
+                    squares[i].innerHTML = combinedTotal;
+                    squares[i+width].innerHTML = 0;
+                    score += combinedTotal;
+                    scoreDisplay.innerHTML = score;
+                }
+            }
+            checkForWin();
+        }
+
+        // --- CONTROLS ---
+
+        function control(e) {
+            if(gameOverDisplay.style.display === 'flex') return;
+            if (e.keyCode === 39) keyRight();
+            else if (e.keyCode === 37) keyLeft();
+            else if (e.keyCode === 38) keyUp();
+            else if (e.keyCode === 40) keyDown();
+        }
+        document.addEventListener('keyup', control);
+
+        function keyRight() { moveRight(); combineRow(); moveRight(); generate(); saveGame(); }
+        function keyLeft() { moveLeft(); combineRow(); moveLeft(); generate(); saveGame(); }
+        function keyDown() { moveDown(); combineColumn(); moveDown(); generate(); saveGame(); }
+        function keyUp() { moveUp(); combineColumn(); moveUp(); generate(); saveGame(); }
+
+        // Touch handling
+        let startX = 0, startY = 0, endX = 0, endY = 0;
+
+        gameContainer.addEventListener('touchstart', function(e) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            e.preventDefault();
+        }, { passive: false });
+
+        gameContainer.addEventListener('touchend', function(e) {
+            if(gameOverDisplay.style.display === 'flex') return;
+            endX = e.changedTouches[0].clientX;
+            endY = e.changedTouches[0].clientY;
+            handleSwipe();
+            e.preventDefault();
+        }, { passive: false });
+
+        function handleSwipe() {
+            let xDiff = endX - startX;
+            let yDiff = endY - startY;
+            if (Math.abs(xDiff) < 30 && Math.abs(yDiff) < 30) return;
+
+            if (Math.abs(xDiff) > Math.abs(yDiff)) {
+                if (xDiff > 0) keyRight(); else keyLeft();
+            } else {
+                if (yDiff > 0) keyDown(); else keyUp();
+            }
+        }
+
+        function updateColors() {
+            for (let i = 0; i < squares.length; i++) {
+                squares[i].className = 'cell';
+                let num = parseInt(squares[i].innerHTML);
+                if (num > 0) {
+                    squares[i].classList.add('tile-' + num);
+                    squares[i].style.color = (num <= 4) ? '#776e65' : '#f9f6f2';
+                    
+                    // Adjust font size for large numbers
+                    if (num > 1000) squares[i].style.fontSize = (parseInt(squares[i].style.fontSize) * 0.7) + 'px';
+                } else {
+                    squares[i].style.color = 'transparent';
+                }
+            }
+        }
+
+        let hasWon = false;
+        function checkForWin() {
+            if (hasWon) return; // Only alert once
+            for (let i = 0; i < squares.length; i++) {
+                if (squares[i].innerHTML == 2048) {
+                    hasWon = true;
+                    setTimeout(() => alert("You Win! Continue playing?"), 200);
+                }
+            }
+        }
+
+        function checkForGameOver() {
+            let zeros = 0;
+            for (let i = 0; i < squares.length; i++) {
+                if (squares[i].innerHTML == 0) zeros++;
+            }
+            
+            // If no zeros, check if adjacent merges are possible
+            if (zeros === 0) {
+                let possibleMove = false;
+                
+                // Check rows
+                for(let i=0; i < width * width; i++) {
+                    // Check right neighbor if not on right edge
+                    if((i + 1) % width !== 0) {
+                        if(squares[i].innerHTML === squares[i+1].innerHTML) possibleMove = true;
+                    }
+                    // Check bottom neighbor if not on bottom edge
+                    if(i + width < width * width) {
+                        if(squares[i].innerHTML === squares[i+width].innerHTML) possibleMove = true;
+                    }
+                }
+
+                if(!possibleMove) {
+                    gameOverDisplay.style.display = 'flex';
+                    localStorage.removeItem(getKey('state'));
+                }
+            }
+        }
+
+        function restartGame() {
+            localStorage.removeItem(getKey('state')); 
+            hasWon = false;
+            gameOverDisplay.style.display = 'none';
+            createBoard();
+        }
+
+        init();
+
+    </script>
+</body>
+</html>
+<script>
+  atOptions = {
+    'key' : '0a918e034e2bd0982c7c41c150e0e9a8',
+    'format' : 'iframe',
+    'height' : 50,
+    'width' : 320,
+    'params' : {}
+  };
+</script>
+<script src="https://www.highperformanceformat.com/0a918e034e2bd0982c7c41c150e0e9a8/invoke.js"></script>
